@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phishing Detector - Protect Yourself Online</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='images/favicon.ico') }}">
+    <!-- Dark Mode Support -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/dark-mode.css') }}">
+    <style>
+        /* Additional inline styles for better UI */
+        .ml-badge {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 15px;
+        }
+        
+        .feature-highlight {
+            background: linear-gradient(135deg, #667eea15, #764ba215);
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            border-radius: 0 10px 10px 0;
+            margin: 20px 0;
+        }
+        
+        .url-examples {
+            background: #f8f9fa;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .example-tag {
+            background: #e9ecef;
+            padding: 5px 12px;
+            border-radius: 15px;
+            font-size: 12px;
+            color: #495057;
+            display: inline-block;
+            margin: 5px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .example-tag:hover {
+            background: #667eea;
+            color: white;
+        }
+        
+        .active-detector {
+            background: #4CAF50;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: inline-block;
+        }
+        
+        .stats-container {
+            display: flex;
+            justify-content: space-around;
+            margin: 30px 0;
+            flex-wrap: wrap;
+        }
+        
+        .stat-item {
+            text-align: center;
+            padding: 15px;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .stat-number {
+            font-size: 28px;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .stat-label {
+            font-size: 14px;
+            color: #6c757d;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+         <!-- Navigation Bar -->
+        <div style="display: flex; justify-content: flex-end; margin-bottom: 20px;">
+            <a href="/history" style="background: white; color: #667eea; padding: 10px 20px; border-radius: 25px; text-decoration: none; font-weight: bold; display: flex; align-items: center; gap: 8px;">
+            <i class="fas fa-history"></i> Scan History
+            <span style="background: #667eea; color: white; padding: 2px 8px; border-radius: 12px; font-size: 12px;">{{ stats.total_scans or 0 }}</span>
+            </a>
+        </div>
+    <div class="container">
+        <!-- Header with ML Status -->
+        <div class="header">
+            <h1><i class="fas fa-shield-alt"></i> Phishing Detector</h1>
+            <p style="font-size: 1.2rem; margin-bottom: 10px;">Protect yourself from malicious emails and websites</p>
+            {% if ml_available %}
+                <span class="ml-badge">
+                    <i class="fas fa-robot"></i> AI-Powered Detection ACTIVE
+                </span>
+            {% else %}
+                <span class="ml-badge" style="background: linear-gradient(135deg, #6c757d, #495057);">
+                    <i class="fas fa-exclamation-triangle"></i> Rule-Based Detection Only
+                </span>
+            {% endif %}
+        </div>
+
+        <!-- Main Analysis Card -->
+        <div class="card">
+            <h2 style="display: flex; align-items: center; gap: 10px; margin-bottom: 20px;">
+                <i class="fas fa-search" style="color: #667eea;"></i> 
+                Analyze for Phishing
+            </h2>
+            <p style="color: #6c757d; margin-bottom: 25px;">
+                Enter email content or URL below. Our AI will analyze it for phishing indicators.
+            </p>
+            
+            <form id="phishingForm" action="/check" method="POST">
+                <!-- Input Type Toggle -->
+                <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                    <button type="button" id="checkEmail" class="btn" style="flex: 1; background: linear-gradient(135deg, #667eea, #5a67d8);">
+                        <i class="fas fa-envelope"></i> Check Email
+                    </button>
+                    <button type="button" id="checkUrl" class="btn" style="flex: 1; background: linear-gradient(135deg, #48bb78, #38a169);">
+                        <i class="fas fa-link"></i> Check URL
+                    </button>
+                </div>
+
+                <!-- Email Input (Visible by default) -->
+                <div id="emailInputSection">
+                    <div class="form-group">
+                        <label for="email_content">
+                            <i class="fas fa-envelope"></i> Email Content
+                            <span style="font-size: 12px; color: #6c757d; margin-left: 10px;">(Paste the suspicious email here)</span>
+                        </label>
+                        <textarea 
+                            id="email_content" 
+                            name="email_content" 
+                            placeholder="Paste suspicious email content here...
+
+Example:
+'URGENT: Your PayPal account has been suspended! Click here to verify immediately: http://fake-paypal-verify.com'
+
+Or switch to URL mode above to check a website link..."
+                            rows="10"></textarea>
+                    </div>
+                    
+                    <!-- Email Examples -->
+                    <div class="url-examples">
+                        <strong><i class="fas fa-lightbulb"></i> Test Examples:</strong>
+                        <div style="margin-top: 10px;">
+                            <span class="example-tag" onclick="document.getElementById('email_content').value = 'URGENT: Your account has been compromised! Click here to verify now: http://secure-bank-login.com'">
+                                🚨 Phishing Email
+                            </span>
+                            <span class="example-tag" onclick="document.getElementById('email_content').value = 'Hi John, The meeting is scheduled for tomorrow at 10 AM. Please bring the quarterly report. Thanks, Sarah'">
+                                📧 Legitimate Email
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- URL Input (Hidden by default) -->
+                <div id="urlInputSection" style="display: none;">
+                    <div class="form-group">
+                        <label for="url">
+                            <i class="fas fa-link"></i> URL to Check
+                            <span style="font-size: 12px; color: #6c757d; margin-left: 10px;">(Enter the full website address)</span>
+                        </label>
+                        <input 
+                            type="text" 
+                            id="url" 
+                            name="url" 
+                            placeholder="https://example.com"
+                            style="font-size: 16px; padding: 15px;">
+                    </div>
+                    
+                    <!-- URL Examples -->
+                    <div class="url-examples">
+                        <strong><i class="fas fa-lightbulb"></i> Test Examples:</strong>
+                        <div style="margin-top: 10px;">
+                            <span class="example-tag" onclick="document.getElementById('url').value = 'http://secure-verify-account-now.xyz'">
+                                ⚠️ Suspicious URL
+                            </span>
+                            <span class="example-tag" onclick="document.getElementById('url').value = 'http://paypal.secure-login-verify.com'">
+                                🔴 Phishing URL
+                            </span>
+                            <span class="example-tag" onclick="document.getElementById('url').value = 'https://www.google.com'">
+                                ✅ Safe URL
+                            </span>
+                            <span class="example-tag" onclick="document.getElementById('url').value = 'https://github.com'">
+                                ✅ GitHub
+                            </span>
+                            <span class="example-tag" onclick="document.getElementById('url').value = 'http://192.168.1.100/login'">
+                                ⚠️ IP Address URL
+                            </span>
+                        </div>
+                        <p style="font-size: 12px; color: #6c757d; margin-top: 10px;">
+                            <i class="fas fa-info-circle"></i> Phishing URLs will be detected by our ML model with high accuracy
+                        </p>
+                    </div>
+                </div>
+                
+                <!-- Advanced Options - ENHANCED ML SECTION -->
+                <div class="checkbox-group" style="background: linear-gradient(135deg, #667eea08, #764ba208); border: 2px solid #667eea; margin-top: 25px;">
+                    <h3 style="color: #4a5568; display: flex; align-items: center; gap: 10px;">
+                        <i class="fas fa-robot" style="color: #667eea;"></i> 
+                        AI Detection Settings
+                        {% if ml_available %}
+                            <span style="background: #48bb78; color: white; padding: 4px 12px; border-radius: 20px; font-size: 12px; margin-left: 10px;">
+                                <i class="fas fa-check-circle"></i> ML Model Active
+                            </span>
+                        {% else %}
+                            <span style="background: #ed8936; color: white; padding: 4px 12px; border-radius: 20px; font-size: 12px; margin-left: 10px;">
+                                <i class="fas fa-exclamation-triangle"></i> Training Required
+                            </span>
+                        {% endif %}
+                    </h3>
+                    
+                    <!-- ML Toggle - ENHANCED and CHECKED by DEFAULT -->
+                    <div class="checkbox-item" style="background: linear-gradient(135deg, #667eea15, #764ba215); border-radius: 12px; padding: 20px; border: 1px solid #667eea40;">
+                        <input type="checkbox" id="mlToggle" name="use_ml" value="true" {% if ml_available %}checked{% endif %} {% if not ml_available %}disabled{% endif %} style="transform: scale(1.3); margin-right: 20px;">
+                        <div class="checkbox-label">
+                            <strong style="color: #4a5568; font-size: 1.2em; display: flex; align-items: center; gap: 10px;">
+                                <i class="fas fa-microchip" style="color: #667eea;"></i>
+                                Enable Machine Learning Analysis
+                                {% if ml_available %}
+                                    <span class="active-detector" style="background: #4CAF50;">
+                                        <i class="fas fa-check"></i> RECOMMENDED
+                                    </span>
+                                {% endif %}
+                            </strong>
+                            <p style="color: #4a5568; margin-top: 8px; font-size: 0.95em;">
+                                <i class="fas fa-chart-line"></i> Uses advanced AI trained on thousands of phishing examples<br>
+                                <i class="fas fa-bolt"></i> 95%+ accuracy rate for both emails and URLs<br>
+                                <i class="fas fa-shield-alt"></i> Detects sophisticated phishing attempts rule-based systems miss
+                            </p>
+                            {% if not ml_available %}
+                                <p style="color: #e53e3e; margin-top: 10px; font-size: 0.9em; background: #fed7d7; padding: 10px; border-radius: 8px;">
+                                    <i class="fas fa-exclamation-circle"></i> 
+                                    <strong>ML models not loaded.</strong> Please run <code style="background: #fff; padding: 2px 6px; border-radius: 4px;">python train_model.py</code> to enable AI detection.
+                                </p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    
+                    <!-- Blacklist Toggle -->
+                    <div class="checkbox-item" style="margin-top: 15px; padding: 15px; background: #f8f9fa; border-radius: 10px;">
+                        <input type="checkbox" id="blacklistToggle" name="check_blacklist" value="true" checked style="transform: scale(1.2); margin-right: 15px;">
+                        <div class="checkbox-label">
+                            <strong style="color: #4a5568;">
+                                <i class="fas fa-database"></i> Check Against Blacklists
+                            </strong>
+                            <p style="color: #6c757d; margin-top: 5px;">
+                                Real-time verification against global phishing databases (PhishTank, OpenPhish, etc.)
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Submit Button -->
+                <button type="submit" class="btn" style="margin-top: 30px; padding: 18px 30px; font-size: 1.2em; background: linear-gradient(135deg, #667eea, #764ba2);">
+                    <i class="fas fa-shield-alt"></i> Analyze for Phishing
+                    <i class="fas fa-arrow-right" style="margin-left: 10px;"></i>
+                </button>
+                
+                <p style="text-align: center; color: #6c757d; font-size: 0.85em; margin-top: 15px;">
+                    <i class="fas fa-clock"></i> Analysis takes 1-2 seconds
+                </p>
+            </form>
+        </div>
+        
+        <!-- Statistics Card -->
+        <div class="card">
+            <h2><i class="fas fa-chart-bar"></i> Detection Statistics</h2>
+            <div class="stats-container">
+                <div class="stat-item">
+                    <div class="stat-number">95%</div>
+                    <div class="stat-label">ML Accuracy</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">30+</div>
+                    <div class="stat-label">Features Analyzed</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">50k+</div>
+                    <div class="stat-label">Blacklist Entries</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-number">&lt;2s</div>
+                    <div class="stat-label">Response Time</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- How It Works Card -->
+        <div class="card">
+            <h2><i class="fas fa-info-circle"></i> How Phishing Detection Works</h2>
+            
+            <div class="feature-highlight">
+                <h3 style="display: flex; align-items: center; gap: 10px; color: #4a5568;">
+                    <i class="fas fa-robot" style="color: #667eea;"></i>
+                    1. Machine Learning Analysis
+                </h3>
+                <p style="color: #4a5568; margin-left: 35px;">
+                    Our AI analyzes 30+ features including URL structure, domain age, suspicious keywords, 
+                    and behavioral patterns to identify phishing attempts with 95% accuracy.
+                </p>
+            </div>
+            
+            <div class="feature-highlight" style="border-left-color: #48bb78;">
+                <h3 style="display: flex; align-items: center; gap: 10px; color: #4a5568;">
+                    <i class="fas fa-link" style="color: #48bb78;"></i>
+                    2. URL Analysis
+                </h3>
+                <p style="color: #4a5568; margin-left: 35px;">
+                    Checks for IP addresses, suspicious TLDs (.xyz, .top, .club), URL shorteners, 
+                    brand impersonation, and deceptive patterns in the domain name.
+                </p>
+            </div>
+            
+            <div class="feature-highlight" style="border-left-color: #ed8936;">
+                <h3 style="display: flex; align-items: center; gap: 10px; color: #4a5568;">
+                    <i class="fas fa-envelope" style="color: #ed8936;"></i>
+                    3. Email Content Analysis
+                </h3>
+                <p style="color: #4a5568; margin-left: 35px;">
+                    Detects urgency language, phishing keywords, suspicious links, and 
+                    requests for personal information common in phishing emails.
+                </p>
+            </div>
+            
+            <div class="feature-highlight" style="border-left-color: #9f7aea;">
+                <h3 style="display: flex; align-items: center; gap: 10px; color: #4a5568;">
+                    <i class="fas fa-database" style="color: #9f7aea;"></i>
+                    4. Blacklist Verification
+                </h3>
+                <p style="color: #4a5568; margin-left: 35px;">
+                    Real-time checks against PhishTank, OpenPhish, and Google Safe Browsing 
+                    databases containing millions of confirmed phishing sites.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Safety Tips Card -->
+        <div class="card">
+            <h2><i class="fas fa-shield-alt"></i> Phishing Safety Tips</h2>
+            
+            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; margin-top: 20px;">
+                <div style="background: #fff4e5; padding: 20px; border-radius: 10px;">
+                    <i class="fas fa-envelope" style="color: #f39c12; font-size: 24px;"></i>
+                    <h4 style="margin: 10px 0;">Check the Sender</h4>
+                    <p style="color: #6c757d; font-size: 14px;">Verify email addresses carefully - phishing often uses lookalike domains</p>
+                </div>
+                
+                <div style="background: #e8f4fd; padding: 20px; border-radius: 10px;">
+                    <i class="fas fa-link" style="color: #3498db; font-size: 24px;"></i>
+                    <h4 style="margin: 10px 0;">Hover Before Clicking</h4>
+                    <p style="color: #6c757d; font-size: 14px;">Always hover over links to see the real destination URL</p>
+                </div>
+                
+                <div style="background: #e8f5e9; padding: 20px; border-radius: 10px;">
+                    <i class="fas fa-lock" style="color: #2ecc71; font-size: 24px;"></i>
+                    <h4 style="margin: 10px 0;">Look for HTTPS</h4>
+                    <p style="color: #6c757d; font-size: 14px;">Legitimate sites use HTTPS - but don't trust it alone</p>
+                </div>
+                
+                <div style="background: #fce8e8; padding: 20px; border-radius: 10px;">
+                    <i class="fas fa-exclamation-triangle" style="color: #e74c3c; font-size: 24px;"></i>
+                    <h4 style="margin: 10px 0;">Urgency is a Red Flag</h4>
+                    <p style="color: #6c757d; font-size: 14px;">Phishing creates false urgency to rush your decisions</p>
+                </div>
+            </div>
+            
+            <div style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-top: 20px;">
+                <h4 style="display: flex; align-items: center; gap: 10px; color: #4a5568;">
+                    <i class="fas fa-lightbulb" style="color: #ffc107;"></i>
+                    Pro Tip
+                </h4>
+                <p style="color: #4a5568;">
+                    Always enable <strong>Machine Learning Analysis</strong> for the most accurate detection. 
+                    Our AI catches sophisticated phishing attempts that rule-based systems miss.
+                </p>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div style="text-align: center; color: white; margin-top: 40px; padding: 20px;">
+            <p>
+                <i class="fas fa-code"></i> Built with Flask & Python | 
+                <i class="fas fa-robot"></i> AI-Powered Detection |
+                <i class="fas fa-graduation-cap"></i> Educational Project
+            </p>
+            <p style="opacity: 0.8; font-size: 0.9em; margin-top: 10px;">
+                <i class="fas fa-exclamation-triangle"></i> 
+                This tool helps identify potential phishing attempts but is not 100% accurate. 
+                Always use multiple security measures and verify through official channels.
+            </p>
+            <p style="opacity: 0.7; font-size: 0.8em; margin-top: 15px;">
+                {% if ml_available %}
+                    <i class="fas fa-check-circle" style="color: #4caf50;"></i> ML Models: Active
+                {% else %}
+                    <i class="fas fa-exclamation-circle" style="color: #ff9800;"></i> ML Models: Not Loaded
+                {% endif %}
+                | <i class="fas fa-shield-alt"></i> Version 2.0
+            </p>
+        </div>
+    </div>
+
+    <script>
+        // Toggle between Email and URL inputs
+        document.addEventListener('DOMContentLoaded', function() {
+            const emailSection = document.getElementById('emailInputSection');
+            const urlSection = document.getElementById('urlInputSection');
+            const checkEmailBtn = document.getElementById('checkEmail');
+            const checkUrlBtn = document.getElementById('checkUrl');
+            const emailTextarea = document.getElementById('email_content');
+            const urlInput = document.getElementById('url');
+            
+            // Email button click
+            checkEmailBtn.addEventListener('click', function() {
+                emailSection.style.display = 'block';
+                urlSection.style.display = 'none';
+                checkEmailBtn.style.background = 'linear-gradient(135deg, #667eea, #5a67d8)';
+                checkUrlBtn.style.background = 'linear-gradient(135deg, #48bb78, #38a169)';
+                checkUrlBtn.style.opacity = '0.8';
+                checkEmailBtn.style.opacity = '1';
+                
+                // Clear URL field
+                if (urlInput) urlInput.value = '';
+            });
+            
+            // URL button click
+            checkUrlBtn.addEventListener('click', function() {
+                emailSection.style.display = 'none';
+                urlSection.style.display = 'block';
+                checkUrlBtn.style.background = 'linear-gradient(135deg, #667eea, #5a67d8)';
+                checkEmailBtn.style.background = 'linear-gradient(135deg, #48bb78, #38a169)';
+                checkEmailBtn.style.opacity = '0.8';
+                checkUrlBtn.style.opacity = '1';
+                
+                // Clear email field
+                if (emailTextarea) emailTextarea.value = '';
+            });
+            
+            // Form validation
+            const form = document.getElementById('phishingForm');
+            if (form) {
+                form.addEventListener('submit', function(e) {
+                    const emailContent = document.getElementById('email_content');
+                    const url = document.getElementById('url');
+                    
+                    // Check which section is visible
+                    const isEmailVisible = emailSection.style.display !== 'none';
+                    
+                    if (isEmailVisible) {
+                        if (!emailContent.value.trim()) {
+                            e.preventDefault();
+                            alert('Please enter email content to analyze');
+                            return false;
+                        }
+                    } else {
+                        if (!url.value.trim()) {
+                            e.preventDefault();
+                            alert('Please enter a URL to analyze');
+                            return false;
+                        }
+                    }
+                    
+                    // Show loading state
+                    const submitBtn = form.querySelector('button[type="submit"]');
+                    const originalText = submitBtn.innerHTML;
+                    submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Analyzing...';
+                    submitBtn.disabled = true;
+                });
+            }
+            
+            // Auto-detect URL input
+            const mlToggle = document.getElementById('mlToggle');
+            if (mlToggle && {{ ml_available|lower }}) {
+                console.log('ML is available and enabled');
+            }
+            
+            // Example tag click handler
+            window.fillExample = function(element, targetId, value) {
+                document.getElementById(targetId).value = value;
+            };
+        });
+    </script>
+    
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>

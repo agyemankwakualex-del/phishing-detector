@@ -1,0 +1,142 @@
+/* dark-mode.css - Dark theme for phishing detector */
+.dark-mode {
+    background: linear-gradient(135deg, #1a202c, #2d3748);
+}
+
+.dark-mode .card {
+    background: #2d3748;
+    color: #e2e8f0;
+    border: 1px solid #4a5568;
+}
+
+.dark-mode .header h1 {
+    color: #e2e8f0;
+}
+
+.dark-mode .header p {
+    color: #a0aec0;
+}
+
+.dark-mode .form-group label {
+    color: #e2e8f0;
+}
+
+.dark-mode textarea,
+.dark-mode input[type="text"] {
+    background: #1a202c;
+    color: #e2e8f0;
+    border: 2px solid #4a5568;
+}
+
+.dark-mode textarea:focus,
+.dark-mode input[type="text"]:focus {
+    border-color: #667eea;
+    background: #1a202c;
+}
+
+.dark-mode .checkbox-group {
+    background: #1a202c;
+    border-color: #4a5568;
+}
+
+.dark-mode .checkbox-item {
+    color: #e2e8f0;
+}
+
+.dark-mode .checkbox-label p {
+    color: #a0aec0;
+}
+
+.dark-mode .feature-item {
+    background: #1a202c;
+    color: #e2e8f0;
+}
+
+.dark-mode .alert-info {
+    background: #2c5282;
+    color: #e2e8f0;
+    border-color: #2b6cb0;
+}
+
+.dark-mode .alert-warning {
+    background: #744210;
+    color: #e2e8f0;
+    border-color: #975a16;
+}
+
+.dark-mode .scan-table th {
+    background: #1a202c;
+    color: #e2e8f0;
+    border-bottom-color: #4a5568;
+}
+
+.dark-mode .scan-table td {
+    border-bottom-color: #4a5568;
+    color: #e2e8f0;
+}
+
+.dark-mode .stat-card {
+    background: linear-gradient(135deg, #2d3748, #1a202c);
+    color: #e2e8f0;
+}
+
+.dark-mode .back-link {
+    color: #a0aec0;
+}
+
+.dark-mode .back-link:hover {
+    color: #e2e8f0;
+}
+
+.dark-mode .result-card {
+    background: #2d3748;
+    color: #e2e8f0;
+}
+
+.dark-mode .confidence-meter {
+    background: #1a202c;
+}
+
+.dark-mode .feature-item {
+    background: #1a202c;
+}
+
+.dark-mode .feature-item strong {
+    color: #e2e8f0;
+}
+
+/* Theme toggle button */
+.theme-toggle {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #667eea, #764ba2);
+    color: white;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+    transition: transform 0.3s, box-shadow 0.3s;
+    z-index: 1000;
+}
+
+.theme-toggle:hover {
+    transform: scale(1.1);
+    box-shadow: 0 6px 20px rgba(0,0,0,0.3);
+}
+
+.dark-mode .theme-toggle {
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: #1a202c;
+}
+
+/* Smooth transitions */
+body, .card, textarea, input, .checkbox-group, .feature-item {
+    transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+}

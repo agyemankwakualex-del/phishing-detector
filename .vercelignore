@@ -1,0 +1,15 @@
+__pycache__
+*.pyc
+.DS_Store
+.env
+venv/
+env/
+data/
+reports/
+cache/
+models/email_model.pkl
+models/url_model.pkl
+*.db
+README.md
+.git
+.gitignore

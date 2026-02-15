@@ -1,0 +1,26 @@
+<!-- Add this to your result.html, after the main result -->
+{% if details %}
+    <div style="background: #f8f9fa; padding: 20px; margin: 20px 0; border-radius: 5px;">
+        <h3>Analysis Details:</h3>
+        <p><strong>Risk Score:</strong> {{ details.score if details.score else 'N/A' }}/10</p>
+        <p><strong>Message:</strong> {{ details.message }}</p>
+        
+        {% if details.reasons %}
+            <h4>⚠️ Suspicious Elements Found:</h4>
+            <ul>
+                {% for reason in details.reasons %}
+                    <li>{{ reason }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+        
+        {% if details.signs %}
+            <h4>⚠️ URL Warning Signs:</h4>
+            <ul>
+                {% for sign in details.signs %}
+                    <li>{{ sign }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endif %}

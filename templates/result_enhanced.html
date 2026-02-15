@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analysis Result - Phishing Detector</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="back-link">
+            <i class="fas fa-arrow-left"></i> Back to Analyzer
+        </a>
+        
+        <div class="header">
+            <h1><i class="fas fa-chart-bar"></i> Analysis Result</h1>
+            <p>Detailed breakdown of the phishing analysis</p>
+        </div>
+        
+        {% if error %}
+        <div class="card" style="border-left: 5px solid var(--danger);">
+            <h2><i class="fas fa-exclamation-triangle"></i> Error</h2>
+            <p>{{ error }}</p>
+        </div>
+        {% else %}
+        
+        <!-- Result Summary -->
+        <div class="card">
+            <div class="result-card {% if result == 'Phishing' %}result-phishing{% else %}result-safe{% endif %}">
+                {% if result == 'Phishing' %}
+                    <h2 style="font-size: 2.5em;"><i class="fas fa-exclamation-triangle"></i> PHISHING DETECTED!</h2>
+                    <p style="font-size: 1.2em; margin: 10px 0;">High risk of malicious intent</p>
+                {% else %}
+                    <h2 style="font-size: 2.5em;"><i class="fas fa-check-circle"></i> LEGITIMATE</h2>
+                    <p style="font-size: 1.2em; margin: 10px 0;">Appears to be safe</p>
+                {% endif %}
+                
+                <div style="background: rgba(255,255,255,0.2); padding: 10px 20px; border-radius: 20px; display: inline-block; margin-top: 10px;">
+                    <i class="fas fa-microchip"></i> {{ detector_type }} Detector
+                </div>
+            </div>
+            
+            <!-- Input Preview -->
+            <div style="margin: 30px 0; padding: 20px; background: var(--light); border-radius: 10px;">
+                <h3><i class="fas fa-file-alt"></i> Analyzed Content</h3>
+                {% if email_content %}
+                    <p><strong>Email Preview:</strong></p>
+                    <div style="background: white; padding: 15px; border-radius: 5px; font-family: monospace; max-height: 150px; overflow-y: auto;">
+                        {{ email_content }}
+                        {% if email_content|length >= 200 %}...{% endif %}
+                    </div>
+                {% endif %}
+                
+                {% if url %}
+                    <p style="margin-top: 15px;"><strong>URL:</strong></p>
+                    <div style="background: white; padding: 15px; border-radius: 5px; word-break: break-all;">
+                        <i class="fas fa-link"></i> {{ url }}
+                        <button class="copy-btn" data-copy="{{ url }}" style="margin-left: 10px; padding: 5px 10px; background: var(--primary); color: white; border: none; border-radius: 5px; cursor: pointer;">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Confidence & Probability -->
+        {% if details.confidence %}
+        <div class="card">
+            <h2><i class="fas fa-chart-line"></i> Confidence Analysis</h2>
+            
+            <div style="margin: 30px 0;">
+                <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+                    <span>Model Confidence: <strong>{{ (details.confidence * 100)|round(1) }}%</strong></span>
+                    <span>{{ details.confidence|round(2) }}/1.0</span>
+                </div>
+                <div class="confidence-meter">
+                    <div class="confidence-fill" 
+                         style="width: {{ details.confidence * 100 }}%; 
+                                background: linear-gradient(90deg, 
+                                {% if result == 'Phishing' %}#ff6b6b{% else %}#4cd964{% endif %}, 
+                                {% if result == 'Phishing' %}#ee5a52{% else %}#5ac8fa{% endif %});">
+                    </div>
+                </div>
+            </div>
+            
+            {% if details.probability_phishing is defined %}
+            <div style="margin: 40px 0;">
+                <h3>Probability Distribution</h3>
+                <div style="display: flex; height: 50px; border-radius: 5px; overflow: hidden; margin: 20px 0; box-shadow: 0 4px 6px rgba(0,0,0,0.1);">
+                    <div style="width: {{ details.probability_phishing * 100 }}%; background: linear-gradient(90deg, #ff6b6b, #ee5a52); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                        {{ (details.probability_phishing * 100)|round(1) }}% Phishing
+                    </div>
+                    <div style="width: {{ details.probability_legitimate * 100 }}%; background: linear-gradient(90deg, #4cd964, #5ac8fa); display: flex; align-items: center; justify-content: center; color: white; font-weight: bold;">
+                        {{ (details.probability_legitimate * 100)|round(1) }}% Legitimate
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+            
+            <!-- Chart -->
+            <div style="margin: 40px 0;">
+                <canvas id="probabilityChart" height="100"></canvas>
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Feature Analysis -->
+        {% if details.features %}
+        <div class="card">
+            <h2><i class="fas fa-list-alt"></i> Feature Analysis</h2>
+            <p>Detailed breakdown of detected features and indicators</p>
+            
+            <div class="feature-grid">
+                {% for feature, value in details.features.items() %}
+                <div class="feature-item">
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <strong>{{ feature.replace('_', ' ').title() }}</strong>
+                        <span style="font-weight: bold; font-size: 1.2em; color: {% if value > 0 %}#e74c3c{% else %}#2ecc71{% endif %}">
+                            {{ value }}
+                        </span>
+                    </div>
+                    <div style="height: 5px; background: #e0e0e0; border-radius: 2.5px; margin-top: 10px;">
+                        <div style="height: 100%; width: {{ (value / 10 * 100) if value < 10 else 100 }}%; 
+                                    background: {% if value > 0 %}#e74c3c{% else %}#2ecc71{% endif %}; 
+                                    border-radius: 2.5px;"></div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Blacklist Results -->
+        {% if blacklist_result %}
+        <div class="card">
+            <h2><i class="fas fa-database"></i> Blacklist Check</h2>
+            
+            {% if blacklist_result.blacklisted %}
+            <div style="background: linear-gradient(135deg, #ff6b6b, #ee5a52); color: white; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <h3 style="margin-top: 0;"><i class="fas fa-exclamation-circle"></i> Blacklisted URL</h3>
+                <p>This URL was found in {{ blacklist_result.sources|length }} database(s):</p>
+                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin: 15px 0;">
+                    {% for source in blacklist_result.sources %}
+                    <span style="background: rgba(255,255,255,0.2); padding: 5px 15px; border-radius: 20px;">
+                        {{ source|replace('_', ' ')|title }}
+                    </span>
+                    {% endfor %}
+                </div>
+                
+                {% if blacklist_result.details %}
+                <details style="margin-top: 15px;">
+                    <summary style="cursor: pointer; font-weight: bold;">View Details</summary>
+                    <pre style="background: rgba(0,0,0,0.2); padding: 15px; border-radius: 5px; margin-top: 10px; overflow-x: auto; font-size: 12px;">
+{{ blacklist_result.details|tojson(indent=2) }}
+                    </pre>
+                </details>
+                {% endif %}
+            </div>
+            {% else %}
+            <div style="background: linear-gradient(135deg, #4cd964, #5ac8fa); color: white; padding: 20px; border-radius: 10px; margin: 20px 0;">
+                <h3 style="margin-top: 0;"><i class="fas fa-check-circle"></i> Not in Blacklists</h3>
+                <p>This URL was not found in any known phishing databases.</p>
+            </div>
+            {% endif %}
+            
+            {% if blacklist_result.cache %}
+            <div style="font-size: 0.9em; color: var(--gray); margin-top: 10px;">
+                <i class="fas fa-bolt"></i> Result served from cache
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+        
+        <!-- Safety Recommendations -->
+        <div class="card">
+            <h2><i class="fas fa-shield-alt"></i> Safety Recommendations</h2>
+            
+            {% if result == 'Phishing' %}
+            <div class="alert alert-warning">
+                <h3><i class="fas fa-exclamation-triangle"></i> Immediate Actions Required:</h3>
+                <ul>
+                    <li><strong>DO NOT</strong> click any links in this message</li>
+                    <li><strong>DO NOT</strong> reply or provide any personal information</li>
+                    <li>Delete this message immediately from your inbox</li>
+                    <li>If you already clicked a link, change your passwords immediately</li>
+                    <li>Report it to your IT department or email provider</li>
+                    <li>Enable two-factor authentication on all important accounts</li>
+                </ul>
+            </div>
+            
+            <div>
+                <h3><i class="fas fa-flag"></i> Report This Phishing Attempt</h3>
+                <p>Help protect others by reporting this phishing attempt:</p>
+                <button id="reportBtn" class="btn btn-danger" style="margin-top: 10px;">
+                    <i class="fas fa-flag"></i> Report to Database
+                </button>
+            </div>
+            {% else %}
+            <div class="alert alert-info">
+                <h3><i class="fas fa-check-circle"></i> Safety Tips:</h3>
+                <ul>
+                    <li>Always verify the sender's email address before responding</li>
+                    <li>Check for HTTPS and padlock icon on websites</li>
+                    <li>Enable two-factor authentication where possible</li>
+                    <li>Keep your antivirus software updated</li>
+                    <li>Regularly update passwords and use a password manager</li>
+                    <li>Be cautious of unsolicited attachments or downloads</li>
+                </ul>
+            </div>
+            {% endif %}
+        </div>
+        
+        <!-- Technical Details -->
+        <div class="card">
+            <h2><i class="fas fa-cogs"></i> Technical Details</h2>
+            <details>
+                <summary style="cursor: pointer; font-weight: bold;">View Raw Analysis Data</summary>
+                <pre style="background: #f8f9fa; padding: 20px; border-radius: 10px; margin-top: 15px; overflow-x: auto; font-size: 12px; max-height: 300px;">
+Result: {{ result }}
+Detector Type: {{ detector_type }}
+ML Available: {{ ml_available }}
+
+{% if details %}
+Details:
+{{ details|tojson(indent=2) }}
+{% endif %}
+
+{% if blacklist_result %}
+Blacklist Result:
+{{ blacklist_result|tojson(indent=2) }}
+{% endif %}
+                </pre>
+            </details>
+        </div>
+        
+        <!-- Final Action -->
+        <div style="text-align: center; margin: 40px 0;">
+            <a href="/" class="btn" style="padding: 15px 40px; font-size: 1.1em;">
+                <i class="fas fa-redo"></i> Analyze Another
+            </a>
+        </div>
+        
+        {% endif %}
+    </div>
+    
+    <script>
+    // Chart.js for probability visualization
+    {% if details.probability_phishing is defined %}
+    document.addEventListener('DOMContentLoaded', function() {
+        const ctx = document.getElementById('probabilityChart').getContext('2d');
+        const chart = new Chart(ctx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Phishing Probability', 'Legitimate Probability'],
+                datasets: [{
+                    data: [
+                        {{ (details.probability_phishing * 100)|round(1) }},
+                        {{ (details.probability_legitimate * 100)|round(1) }}
+                    ],
+                    backgroundColor: [
+                        'rgba(255, 99, 132, 0.8)',
+                        'rgba(54, 162, 235, 0.8)'
+                    ],
+                    borderColor: [
+                        'rgba(255, 99, 132, 1)',
+                        'rgba(54, 162, 235, 1)'
+                    ],
+                    borderWidth: 2
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom',
+                    },
+                    tooltip: {
+                        callbacks: {
+                            label: function(context) {
+                                return context.label + ': ' + context.parsed + '%';
+                            }
+                        }
+                    }
+                }
+            }
+        });
+    });
+    {% endif %}
+    
+    // Report button functionality
+    document.getElementById('reportBtn')?.addEventListener('click', function() {
+        if (confirm('Are you sure you want to report this as phishing?')) {
+            const url = '{{ url }}' || '{{ email_content|truncate(100) }}';
+            fetch('/report_phishing', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    url: url,
+                    reason: 'User reported via web interface',
+                    result: '{{ result }}'
+                })
+            })
+            .then(response => response.json())
+            .then(data => {
+                alert(data.message || 'Thank you for your report!');
+                this.innerHTML = '<i class="fas fa-check"></i> Reported Successfully';
+                this.disabled = true;
+            })
+            .catch(error => {
+                alert('Error submitting report. Please try again.');
+                console.error('Report error:', error);
+            });
+        }
+    });
+    
+    // Copy button functionality
+    document.querySelectorAll('.copy-btn').forEach(btn => {
+        btn.addEventListener('click', function() {
+            const text = this.getAttribute('data-copy');
+            navigator.clipboard.writeText(text).then(() => {
+                const original = this.innerHTML;
+                this.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                setTimeout(() => {
+                    this.innerHTML = original;
+                }, 2000);
+            });
+        });
+    });
+    </script>
+</body>
+</html>
